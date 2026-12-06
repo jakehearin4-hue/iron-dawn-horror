@@ -256,15 +256,71 @@ def encode_still(png, dur, out, fade_in=False, fade_out=False):
     os.replace(tmp, out)
 
 
+VW, VH = 1080, 1920   # YouTube Shorts (vertical)
+ART_Y = 330           # art square sits here
+MAX_SECONDS = 175     # Shorts must be 3 minutes or less
+
+
+def art_square(scene, seed):
+    land = scene_art(scene, seed)
+    return land.crop(((W - 1080) // 2, 0, (W - 1080) // 2 + 1080, 1080))
+
+
+def vertical_base(art, title):
+    img = Image.new("RGB", (VW, VH), INK)
+    img.paste(art, (0, ART_Y))
+    d = ImageDraw.Draw(img, "RGBA")
+    # fade art edges into black
+    for i in range(120):
+        a = int(255 * (1 - i / 120))
+        d.line([(0, ART_Y + i), (VW, ART_Y + i)], fill=(0, 0, 0, a))
+        d.line([(0, ART_Y + 1079 - i), (VW, ART_Y + 1079 - i)], fill=(0, 0, 0, a))
+    d.rectangle([90, 120, VW - 90, 210], fill=RED)
+    d.text((VW // 2, 165), "THE NIGHT OPERATOR", font=font(F_TITLE, 62), fill=CREAM, anchor="mm")
+    t = font(F_TITLE, 46)
+    lines = wrap(title.upper(), t, 900, d)[:2]
+    for i, ln in enumerate(lines):
+        d.text((VW // 2, 255 + i * 52), ln, font=t, fill=(200, 190, 165), anchor="mm")
+    return img
+
+
+def vertical_caption(base, text):
+    img = base.copy()
+    d = ImageDraw.Draw(img, "RGBA")
+    f = font(F_CAP, 66)
+    lines = wrap(text, f, 900, d)
+    lh = 84
+    y0 = 1500 - lh * len(lines) // 2
+    for i, ln in enumerate(lines):
+        y = y0 + i * lh + lh // 2
+        d.text((VW // 2 + 4, y + 4), ln, font=f, fill=(0, 0, 0, 255), anchor="mm")
+        d.text((VW // 2, y), ln, font=f, fill=CREAM, anchor="mm", stroke_width=3, stroke_fill=(0, 0, 0))
+    return img
+
+
+def vertical_title(title, sub, art):
+    img = vertical_base(art, "")
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rectangle([0, ART_Y, VW, ART_Y + 1080], fill=(0, 0, 0, 120))
+    f = font(F_TITLE, 120)
+    lines = wrap(title.upper(), f, 960, d)
+    lh = 130
+    y0 = 1450 - lh * len(lines) // 2
+    for i, ln in enumerate(lines):
+        y = y0 + i * lh + lh // 2
+        d.text((VW // 2 + 6, y + 6), ln, font=f, fill=(0, 0, 0), anchor="mm")
+        d.text((VW // 2, y), ln, font=f, fill=CREAM if i % 2 == 0 else RED, anchor="mm")
+    if sub:
+        d.text((VW // 2, y0 + lh * len(lines) + 60), sub.upper(), font=font(F_TITLE, 44), fill=CREAM, anchor="mm")
+    return img
+
+
 HOST_INTRO = [
-    "Good evening, listeners.",
-    "This is the Night Operator, coming to you from a bunker nobody remembers, on a frequency nobody is supposed to hear.",
-    "Pour yourself something strong.",
+    "This is the Night Operator.",
 ]
 HOST_OUTRO = [
-    "That's tonight's broadcast.",
     "If your radio crackles after midnight... don't answer it.",
-    "This is the Night Operator. Signing off.",
+    "Night Operator. Signing off.",
 ]
 
 
@@ -299,8 +355,8 @@ def main():
             out += [a, np.zeros(int(SR * p))]
         return np.concatenate(out)
 
-    host_in = HOST_INTRO + [f"Tonight's broadcast is called... {title}."]
-    segs.append(("TITLE", None, np.concatenate([np.zeros(int(SR * 0.8)), radio(speak(host_in), work), np.zeros(int(SR * 1.2))])))
+    host_in = HOST_INTRO + [f"Tonight's broadcast... {title}."]
+    segs.append(("TITLE", None, np.concatenate([np.zeros(int(SR * 0.3)), radio(speak(host_in), work), np.zeros(int(SR * 0.6))])))
     for it in items:
         if it[0] == "say":
             sp, p = pace(it[2])
@@ -310,8 +366,11 @@ def main():
             s = segs[-1]; segs[-1] = (s[0], s[1], np.concatenate([s[2], np.zeros(int(SR * 0.45))]))
         elif it[0] == "break" and len(segs) > 1:
             s = segs[-1]; segs[-1] = (s[0], s[1], np.concatenate([s[2], np.zeros(int(SR * 0.6))]))
-    segs.append(("END", None, np.concatenate([np.zeros(int(SR * 1.0)), radio(speak(HOST_OUTRO), work), np.zeros(int(SR * 3.0))])))
+    segs.append(("END", None, np.concatenate([np.zeros(int(SR * 0.6)), radio(speak(HOST_OUTRO), work), np.zeros(int(SR * 1.5))])))
 
+    total = sum(len(x[2]) for x in segs) / SR
+    if total > MAX_SECONDS:
+        raise SystemExit(f"Too long for a Short: {total:.0f}s (max {MAX_SECONDS}s). Shorten the story.")
     # frame-accurate durations (round to frames, keep audio in sync)
     voice_track, files, bgs = [], [], {}
     for i, (scene, cap, a) in enumerate(segs):
@@ -321,19 +380,21 @@ def main():
         voice_track.append(a)
         png = os.path.join(work, f"f{i:03d}.png")
         if scene == "TITLE":
-            title_card(title, sub).save(png)
+            vertical_title(title, "", art_square("radio", 3)).save(png)
         elif scene == "END":
-            title_card("The Night Operator", "Signing off. New broadcast every night.").save(png)
+            vertical_title("Signing off", "New broadcast every night", art_square("bunker", 7)).save(png)
         else:
             if scene not in bgs:
-                bgs[scene] = scene_art(scene, seed=len(bgs) * 13 + 5)
-            caption_frame(bgs[scene], cap).save(png)
+                bgs[scene] = vertical_base(art_square(scene, seed=len(bgs) * 13 + 5), title)
+            vertical_caption(bgs[scene], cap).save(png)
         out = os.path.join(work, f"s{i:03d}.mp4")
         encode_still(png, nf / FPS, out, fade_in=(i == 0), fade_out=(i == len(segs) - 1))
         files.append(out)
         print(f"segment {i+1}/{len(segs)}", flush=True)
 
     voice_arr = np.concatenate(voice_track).astype(np.float32)
+    if len(voice_arr) / SR > MAX_SECONDS:
+        raise SystemExit(f"Too long for a Short: {len(voice_arr)/SR:.0f}s (max {MAX_SECONDS}s). Shorten the story.")
     amb = ambience(len(voice_arr)) * 0.09
     fade = np.minimum(1, np.arange(len(amb)) / (SR * 2)) * np.minimum(1, (len(amb) - np.arange(len(amb))) / (SR * 2))
     mix = voice_arr * 0.95 + amb * fade
@@ -350,8 +411,8 @@ def main():
          "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
          "-shortest", "-movflags", "+faststart", tmp])
     os.replace(tmp, os.path.join(ep, "video.mp4"))
-    title_card(title, sub, seed=3, thumb=True).convert("RGB").resize((1280, 720)).save(
-        os.path.join(ep, "thumbnail.jpg"), quality=92)
+    vertical_title(title, "", art_square("radio", 3)).convert("RGB").save(
+        os.path.join(ep, "thumbnail.jpg"), quality=90)
     print("DONE", len(mix) / SR, "seconds")
 
 
