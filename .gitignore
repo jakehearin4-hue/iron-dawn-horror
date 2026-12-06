@@ -1,0 +1,4 @@
+pipeline/kokoro-v1.0.onnx
+pipeline/voices-v1.0.bin
+work/
+__pycache__/
