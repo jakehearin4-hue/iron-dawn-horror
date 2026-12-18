@@ -1,21 +1,14 @@
 TITLE: The Island That Grew Roads
 SUBTITLE: Iron Dawn Horror Stories — Episode 14
-[bunker]
-Every morning, the island had one more road.
-I am a cartographer for the Pacific fleet. Each dawn, I photograph Atoll Twelve from a diesel seaplane, and I draw what I see.
-No one lives there. No one has lived there for sixty years.
+[sea]
+Every morning, the empty island had one more road.
+I map Atoll Twelve for the Pacific fleet. Nobody has lived there for sixty years.
 [screen]
-On Monday, I drew one road. Thin and pale, cutting through the jungle.
-On Tuesday, there were two.
-By Friday, there were eleven. They curved. They branched. They never crossed.
-I stacked my maps on the light table, one over another. And I saw it. They were not roads at all. They were lines. Like the lines on the palm of a hand.
+Monday, one road. Friday, eleven. They curved. They branched. They never crossed.
+I stacked my maps on the light table. They were not roads. They were the lines on the palm of a hand.
 [radio]
-The admiral sent a landing party. Twelve men in an armored boat.
-Their radio stayed open all night. We heard waves. We heard boots on sand. Then we heard the ground breathe in.
-The next morning, my photographs showed twelve new roads.
+The admiral sent twelve men ashore. Their radio stayed open all night. Waves. Boots. Then the ground breathed in.
+By morning, there were twelve new roads.
 [end]
-I stopped drawing. It did not matter.
-Last night, the island moved. Just a little. The way a sleeping hand curls in a dream.
-And this morning, there was one more road. It runs off the edge of my map, across the water, toward the mainland.
-I measured it. It does not stop at the coast.
+Today the newest road runs off my map, across the sea. It does not stop at the coast.
 It ends at your front door. And the hand is starting to close.
